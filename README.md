@@ -2,7 +2,7 @@
 
 เว็บพรีออเดอร์ไพ่ Tarot และ Lenormand ของร้าน Whiz a Seer
 
-- เว็บ: https://chairatnext-collab.github.io/whiz-a-seer-preorder/
+- เว็บ: https://whizaseer.github.io/
 - เว็บเป็นไฟล์ HTML ไฟล์เดียว (`index.html`) ไม่ต้อง build
 - รูปอยู่ใน `assets/`
 - ออเดอร์ส่งไป Google Apps Script (ตั้ง URL ไว้ใน `index.html`)
