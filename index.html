@@ -10,7 +10,7 @@
   <meta property="og:title" content="Whiz a Seer"><meta property="og:description" content="เลือกพรีออเดอร์ไพ่ Tarot และ Lenormand ของแท้นำเข้า ชำระเต็มหรือมัดจำ 70% รอประมาณ 15 วัน ส่งฟรีทุกออเดอร์"><meta property="og:type" content="website"><meta property="og:url" content="https://whizaseer.github.io/"><meta property="og:image" content="https://whizaseer.github.io/assets/whiz-banner.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Kanit:wght@300;400;500;600&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
   <style>
     :root{--deep:#32245f;--purple:#6d4bc3;--lav:#e9e1fb;--cream:#faf6ee;--ink:#211b32;--gold:#d8b66a;--line:#e8e1ef;--muted:#726b7e;--white:#fff}
     *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--cream);color:var(--ink);font-family:Kanit,system-ui,sans-serif;font-weight:300;font-size:16px}a{color:inherit;text-decoration:none}button,input,select,textarea{font:inherit}button{cursor:pointer}.wrap{width:min(1160px,calc(100% - 40px));margin:auto}
@@ -857,5 +857,49 @@ var PRODUCT_DETAILS = {
 </script>
 <!-- ===== /Product Detail Popup ===== -->
 
+<style id="list-theme">
+  /* ===== Typography: อ่านง่าย ทันสมัย ===== */
+  body{font-family:"IBM Plex Sans Thai",system-ui,-apple-system,"Segoe UI",sans-serif;font-weight:400;font-size:16px;line-height:1.6;
+    -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+  h1,h2,h3,h4,.brand span,.pd-title,.section-head h2{font-family:"IBM Plex Sans Thai",system-ui,sans-serif;font-weight:600;letter-spacing:-.01em}
+  button,input,textarea,select{font-family:inherit}
+  .section-head h2{font-size:clamp(24px,3vw,30px);line-height:1.3}
+  .section-head p{color:#5f5870;font-size:15px}
+  .filter{font-weight:500}
+
+  /* ===== รายการพรีออเดอร์แบบรายการ (list) ===== */
+  #product-grid{display:flex !important;flex-direction:column;gap:12px !important;padding:0 !important;background:transparent !important}
+  #product-grid .product{display:grid !important;grid-template-columns:136px minmax(0,1fr);align-items:center;gap:0;
+    padding:10px;border:1px solid var(--line) !important;border-radius:16px !important;background:#fff;
+    box-shadow:0 1px 2px rgba(50,36,95,.04) !important;transition:border-color .2s,box-shadow .2s;transform:none !important}
+  #product-grid .product[hidden]{display:none !important}
+  #product-grid .product:hover{border-color:#cdbfe6 !important;box-shadow:0 6px 18px rgba(50,36,95,.08) !important}
+  #product-grid .product-art{width:136px;height:auto !important;aspect-ratio:4/3;border-radius:12px;overflow:hidden;border:0 !important;background:#faf4eb}
+  #product-grid .product-art img{transform:none !important}
+  #product-grid .pd-hint{display:none}
+  #product-grid .cart-badge{top:5px;right:auto;left:5px;padding:0 7px;font-size:11px;line-height:18px;border-radius:999px}
+  #product-grid .product-info{display:grid !important;grid-template-columns:minmax(0,1fr) auto;
+    grid-template-areas:"type meta" "title meta";align-items:center;column-gap:16px;row-gap:2px;padding:4px 8px 4px 18px !important}
+  #product-grid .product-type{grid-area:type;justify-self:start;font-size:11px;font-weight:500;padding:1px 8px;letter-spacing:.06em}
+  #product-grid .product-title-group{grid-area:title;min-height:0 !important}
+  #product-grid .product h3{font-size:17px;font-weight:600;line-height:1.35;margin:0;-webkit-line-clamp:2}
+  #product-grid .product-title-group .edition{margin:2px 0 0;min-height:0;line-height:1.4;font-size:14px;color:#6b6379}
+  #product-grid .product-title-group .edition:empty{display:none}
+  #product-grid .product-meta{grid-area:meta;display:flex;align-items:center;gap:14px;margin:0 !important;padding:0 !important;border:0 !important;width:auto}
+  #product-grid .price{font-size:18px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+  #product-grid .add{white-space:nowrap;padding:9px 18px;font-weight:500;min-width:136px;text-align:center}
+
+  @media (max-width:640px){
+    #product-grid .product{grid-template-columns:96px minmax(0,1fr);padding:8px;border-radius:14px !important}
+    #product-grid .product-art{width:96px;border-radius:10px}
+    #product-grid .product-info{grid-template-columns:1fr;grid-template-areas:"type" "title" "meta";padding:2px 4px 2px 12px !important;row-gap:4px}
+    #product-grid .product h3{font-size:16px}
+    #product-grid .product-title-group .edition{font-size:13px}
+    #product-grid .product-meta{justify-content:space-between;width:100%;margin-top:4px !important}
+    #product-grid .price{font-size:16px}
+    #product-grid .add{padding:7px 14px;font-size:14px;min-width:118px}
+    #product-grid .cart-badge{font-size:10px;line-height:16px;padding:0 6px}
+  }
+</style>
 </body>
 </html>
