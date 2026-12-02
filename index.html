@@ -857,6 +857,145 @@ var PRODUCT_DETAILS = {
 </script>
 <!-- ===== /Product Detail Popup ===== -->
 
+<!-- ===== Stock / พร้อมส่ง (add-on) =====
+     ดึงจำนวนคงเหลือจากแท็บ "Stock" ใน Google Sheet ผ่าน Apps Script (?action=stock)
+     - ไม่มีสินค้าไหนมีสต็อก: หน้าเว็บเหมือนเดิมทุกอย่าง (พรีออเดอร์ทั้งหมด)
+     - มีสต็อก: แสดง "พร้อมส่ง · เหลือ N" / "พรีออเดอร์" และแยกจำนวนในตะกร้า
+     - ตะกร้าที่เป็นสินค้าพร้อมส่งทั้งหมด: ชำระเต็มจำนวนเท่านั้น (ปิดตัวเลือกมัดจำ 70%)
+     ไม่แตะ cart / ราคา / การคำนวณยอด / การส่งออเดอร์ -->
+<style>
+  .stock-tag{display:inline-flex;align-items:center;gap:4px;margin-top:6px;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:500;line-height:20px;white-space:nowrap}
+  .stock-tag.ready{background:#e3f4ea;color:#1f6b3d}
+  .stock-tag.ready:before{content:"";width:6px;height:6px;border-radius:50%;background:#2f9e5b}
+  .stock-tag.pre{background:#f0eafd;color:#4b3a83}
+  body.has-stock .product-title-group{min-height:calc(2.8 * 18px + 56px)}
+  .cart-stock{display:block;font-size:12px;opacity:.85;margin-top:2px}
+  .cart-stock b{font-weight:600}
+  .checkout-stock{font-size:13px;color:#5f5870}
+  .pay-option.is-disabled{opacity:.45;cursor:not-allowed}
+  .pay-option .deposit-off{display:block;font-size:12px;color:#8a5a00;margin-top:2px}
+  @media (max-width:700px){
+    body.has-stock .product-title-group{min-height:0}
+    .stock-tag{margin-top:4px;font-size:11px;line-height:18px}
+  }
+</style>
+<script>
+(function () {
+  if (typeof catalog === 'undefined' || typeof cart === 'undefined') return;
+  var API = 'https://script.google.com/macros/s/AKfycbxYQ9DZCqvU-zZKXnoAWo88LKgVpVP3NUUpvwezfOQviZpXjaiPWE3gHmn5NCPXCqWrtg/exec?action=stock';
+  var PRE_TEXT = 'พรีออเดอร์ · รอประมาณ 15 วัน';
+  var stock = {}, readyShip = '1–3 วัน', enabled = false;
+
+  function avail(sku) { return Math.max(0, Number(stock[sku]) || 0); }
+  function split(sku, qty) { var r = Math.min(qty, avail(sku)); return { ready: r, pre: qty - r }; }
+  function skuOf(card) { var b = card.querySelector('.add[data-product]'); return b && b.dataset.product; }
+
+  // ---- ป้ายบนการ์ดสินค้า ----
+  function paintCards() {
+    document.querySelectorAll('#product-grid .product').forEach(function (card) {
+      var sku = skuOf(card); if (!sku) return;
+      var group = card.querySelector('.product-title-group') || card.querySelector('.product-info');
+      var tag = card.querySelector('.stock-tag');
+      if (!enabled) { if (tag) tag.remove(); return; }
+      if (!tag) { tag = document.createElement('span'); group.appendChild(tag); }
+      var n = avail(sku);
+      tag.className = 'stock-tag ' + (n ? 'ready' : 'pre');
+      tag.textContent = n ? 'พร้อมส่ง · เหลือ ' + n : 'พรีออเดอร์';
+    });
+    document.body.classList.toggle('has-stock', enabled);
+  }
+
+  // ---- แยกจำนวนพร้อมส่ง/พรีออเดอร์ในตะกร้า ----
+  function lineText(sku, qty) {
+    var s = split(sku, qty);
+    if (s.ready && s.pre) return 'พร้อมส่ง <b>' + s.ready + '</b> · พรีออเดอร์ <b>' + s.pre + '</b>';
+    return s.ready ? 'พร้อมส่ง · ส่งภายใน ' + readyShip : PRE_TEXT;
+  }
+  function paintCart() {
+    document.querySelectorAll('#cart-list .cart-item').forEach(function (row) {
+      var sku = row.dataset.sku, qty = cart.get(sku) || 0, el = row.querySelector('.cart-stock');
+      if (!enabled || !qty) { if (el) el.remove(); return; }
+      if (!el) { el = document.createElement('small'); el.className = 'cart-stock'; (row.querySelector('span') || row).appendChild(el); }
+      var html = lineText(sku, qty); if (el.innerHTML !== html) el.innerHTML = html;
+    });
+  }
+  function paintCheckout() {
+    var list = document.getElementById('checkout-items'); if (!list) return;
+    var skus = Array.from(cart.keys());
+    Array.from(list.children).forEach(function (li, i) {
+      var sku = skus[i], el = li.querySelector('.checkout-stock');
+      if (!enabled || !sku) { if (el) el.remove(); return; }
+      if (!el) { el = document.createElement('span'); el.className = 'checkout-stock'; li.appendChild(el); }
+      var html = ' — ' + lineText(sku, cart.get(sku) || 0); if (el.innerHTML !== html) el.innerHTML = html;
+    });
+  }
+
+  // ---- พร้อมส่งทั้งหมด = ชำระเต็มจำนวนเท่านั้น ----
+  function enforcePlan() {
+    var dep = document.querySelector('input[name="payment-plan"][value="deposit"]');
+    var full = document.querySelector('input[name="payment-plan"][value="full"]');
+    if (!dep || !full) return;
+    var label = dep.closest('.pay-option');
+    var hasPre = false;
+    cart.forEach(function (qty, sku) { if (split(sku, qty).pre > 0) hasPre = true; });
+    var block = enabled && cart.size > 0 && !hasPre;
+    if (dep.disabled !== block) {
+      dep.disabled = block;
+      if (label) {
+        label.classList.toggle('is-disabled', block);
+        var note = label.querySelector('.deposit-off');
+        if (block && !note) { note = document.createElement('small'); note.className = 'deposit-off'; note.textContent = 'สินค้าพร้อมส่งชำระเต็มจำนวนเท่านั้น'; (label.querySelector('span') || label).appendChild(note); }
+        if (!block && note) note.remove();
+      }
+    }
+    if (block && dep.checked) { full.checked = true; full.dispatchEvent(new Event('change', { bubbles: true })); }
+  }
+
+  // ---- popup รายละเอียดสินค้า ----
+  function paintPopup() {
+    var ov = document.getElementById('pd-overlay'), note = ov && ov.querySelector('.pd-note');
+    if (!note || ov.hidden) return;
+    if (!note.dataset.orig) note.dataset.orig = note.textContent;
+    if (!enabled) { note.textContent = note.dataset.orig; return; }
+    var title = (document.getElementById('pd-title') || {}).textContent, variant = (document.getElementById('pd-variant') || {}).textContent || '';
+    var sku = Object.keys(catalog).find(function (k) { return catalog[k].name === title && (catalog[k].variant || '') === variant; });
+    if (!sku) return;
+    var n = avail(sku);
+    note.textContent = n ? 'พร้อมส่ง เหลือ ' + n + ' ชิ้น · จัดส่งภายใน ' + readyShip + ' · ส่งฟรี' : 'พรีออเดอร์ · รอสินค้าประมาณ 15 วัน · ส่งฟรี';
+  }
+
+  function paintAll() { paintCards(); paintCart(); paintCheckout(); enforcePlan(); paintPopup(); }
+
+  var pending = false;
+  function schedule() { if (pending) return; pending = true; requestAnimationFrame(function () { pending = false; paintAll(); }); }
+  var mo = new MutationObserver(schedule);
+  ['cart-list', 'checkout-items', 'total', 'pay-now'].forEach(function (id) {
+    var el = document.getElementById(id); if (el) mo.observe(el, { childList: true, characterData: true, subtree: true });
+  });
+  var ov = document.getElementById('pd-overlay'); if (ov) mo.observe(ov, { attributes: true, attributeFilter: ['hidden'] });
+  var title = document.getElementById('pd-title'); if (title) mo.observe(title, { childList: true, characterData: true, subtree: true });
+
+  function load() {
+    fetch(API, { credentials: 'omit', cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (!d || !d.ok || typeof d.stock !== 'object') return;
+        stock = d.stock || {}; if (d.readyShip) readyShip = d.readyShip;
+        enabled = Object.keys(stock).some(function (k) { return avail(k) > 0 && catalog[k]; });
+        paintAll();
+      })
+      .catch(function () { /* ดึงสต็อกไม่ได้ = แสดงแบบพรีออเดอร์เหมือนเดิม */ });
+  }
+  window.whizRefreshStock = load;
+  load();
+  setInterval(function () { if (!document.hidden) load(); }, 60000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) load(); });
+  var contact = document.getElementById('contact-view');
+  if (contact) new MutationObserver(function () { if (!contact.hidden) load(); }).observe(contact, { attributes: true, attributeFilter: ['hidden'] });
+})();
+</script>
+<!-- ===== /Stock ===== -->
+
 <style id="list-theme">
   /* ===== Typography: อ่านง่าย ทันสมัย ===== */
   body{font-family:"IBM Plex Sans Thai",system-ui,-apple-system,"Segoe UI",sans-serif;font-weight:400;font-size:16px;line-height:1.6;
